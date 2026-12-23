@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
+use Throwable;
 
 class ClusterPredictorService
 {
@@ -26,12 +28,26 @@ class ClusterPredictorService
     {
         $normalized = $this->normalizeRow($features);
         $usingPython = $this->shouldUsePythonBridge();
+        $engine = 'php_fallback';
+        $pythonWarning = null;
 
-        $clusterId = $usingPython
-            ? $this->invokePythonSingle($normalized)
-            : $this->predictHeuristic($normalized);
+        if ($usingPython) {
+            try {
+                $clusterId = $this->invokePythonSingle($normalized);
+                $engine = 'python';
+            } catch (Throwable $exception) {
+                Log::warning('MERQADO Python inference failed; falling back to PHP heuristic.', [
+                    'mode' => 'single',
+                    'error' => $exception->getMessage(),
+                ]);
+                $pythonWarning = $exception->getMessage();
+                $clusterId = $this->predictHeuristic($normalized);
+            }
+        } else {
+            $clusterId = $this->predictHeuristic($normalized);
+        }
 
-        return $this->enrichPrediction($normalized, $clusterId, $usingPython ? 'python' : 'php_fallback');
+        return $this->enrichPrediction($normalized, $clusterId, $engine, $pythonWarning);
     }
 
     /**
@@ -55,17 +71,30 @@ class ClusterPredictorService
 
         $normalizedRows = array_map(fn (array $row): array => $this->normalizeRow($row), $rows);
         $usingPython = $this->shouldUsePythonBridge();
+        $engine = 'php_fallback';
+        $pythonWarning = null;
 
-        $predictedIds = $usingPython
-            ? $this->invokePythonBatch($normalizedRows)
-            : array_map(fn (array $row): int => $this->predictHeuristic($row), $normalizedRows);
+        if ($usingPython) {
+            try {
+                $predictedIds = $this->invokePythonBatch($normalizedRows);
+                $engine = 'python';
+            } catch (Throwable $exception) {
+                Log::warning('MERQADO Python inference failed; falling back to PHP heuristic.', [
+                    'mode' => 'batch',
+                    'error' => $exception->getMessage(),
+                ]);
+                $pythonWarning = $exception->getMessage();
+                $predictedIds = array_map(fn (array $row): int => $this->predictHeuristic($row), $normalizedRows);
+            }
+        } else {
+            $predictedIds = array_map(fn (array $row): int => $this->predictHeuristic($row), $normalizedRows);
+        }
 
-        $engine = $usingPython ? 'python' : 'php_fallback';
         $results = [];
 
         foreach ($normalizedRows as $index => $row) {
             $clusterId = (int) ($predictedIds[$index] ?? -1);
-            $results[] = $this->enrichPrediction($row, $clusterId, $engine);
+            $results[] = $this->enrichPrediction($row, $clusterId, $engine, $pythonWarning);
         }
 
         return $results;
@@ -80,59 +109,48 @@ class ClusterPredictorService
     {
         return [
             [
-                'key' => 'tech_loyalist',
-                'label' => 'Load Sample Big Spender',
-                'hint' => 'Expected: Segment 0 (High-Value Tech Loyalists)',
-                'customer_ref' => 'DEMO-TECH-01',
-                'total_views' => 48,
-                'purchase_freq' => 6,
-                'total_spend' => 2640.00,
-                'avg_item_price' => 440.00,
-                'category_diversity' => 2,
-            ],
-            [
-                'key' => 'multi_category',
-                'label' => 'Load Multi-Category Regular',
-                'hint' => 'Expected: Segment 1 (Frequent Multi-Category Shoppers)',
-                'customer_ref' => 'DEMO-MULTI-02',
-                'total_views' => 65,
-                'purchase_freq' => 8,
-                'total_spend' => 1440.00,
-                'avg_item_price' => 180.00,
-                'category_diversity' => 5,
-            ],
-            [
-                'key' => 'budget_buyer',
-                'label' => 'Load Budget Buyer',
-                'hint' => 'Expected: Segment 2 (Budget Single-Item Buyers)',
-                'customer_ref' => 'DEMO-BUDGET-03',
-                'total_views' => 14,
+                'key' => 'one_time_buyer',
+                'label' => 'One-Time Buyer (Seg 0)',
+                'hint' => 'Expected: Segment 0 (One-Time Single-Category Buyers)',
+                'customer_ref' => 'DEMO-SEG0-01',
+                'total_views' => 7,
                 'purchase_freq' => 1,
-                'total_spend' => 89.00,
-                'avg_item_price' => 89.00,
+                'total_spend' => 330.00,
+                'avg_item_price' => 330.00,
                 'category_diversity' => 1,
             ],
             [
-                'key' => 'window_shopper',
-                'label' => 'Load Sample Window Shopper',
-                'hint' => 'Expected: Segment 3 (High-Browse Window Shoppers)',
-                'customer_ref' => 'DEMO-BROWSE-04',
-                'total_views' => 128,
-                'purchase_freq' => 2,
-                'total_spend' => 380.00,
-                'avg_item_price' => 190.00,
-                'category_diversity' => 4,
+                'key' => 'repeat_loyalist',
+                'label' => 'Repeat Buyer (Seg 1)',
+                'hint' => 'Expected: Segment 1 (Repeat Single-Category Buyers)',
+                'customer_ref' => 'DEMO-SEG1-02',
+                'total_views' => 11,
+                'purchase_freq' => 3,
+                'total_spend' => 1135.00,
+                'avg_item_price' => 410.00,
+                'category_diversity' => 1,
             ],
             [
-                'key' => 'bulk_outlier',
-                'label' => 'Load Extreme Outlier',
-                'hint' => 'Expected: Noise (-1) Irregular / Bulk Buyer',
-                'customer_ref' => 'DEMO-OUTLIER-05',
-                'total_views' => 420,
-                'purchase_freq' => 28,
-                'total_spend' => 18500.00,
-                'avg_item_price' => 660.71,
-                'category_diversity' => 9,
+                'key' => 'multi_category',
+                'label' => 'Multi-Category Explorer (Seg 2)',
+                'hint' => 'Expected: Segment 2 (Multi-Category Explorers)',
+                'customer_ref' => 'DEMO-SEG2-03',
+                'total_views' => 14,
+                'purchase_freq' => 3,
+                'total_spend' => 850.00,
+                'avg_item_price' => 300.00,
+                'category_diversity' => 2,
+            ],
+            [
+                'key' => 'power_buyer',
+                'label' => 'Power Buyer (High Volume)',
+                'hint' => 'High-frequency, multi-category shopper profile',
+                'customer_ref' => 'DEMO-PWR-04',
+                'total_views' => 42,
+                'purchase_freq' => 9,
+                'total_spend' => 3400.00,
+                'avg_item_price' => 377.78,
+                'category_diversity' => 4,
             ],
         ];
     }
@@ -147,6 +165,33 @@ class ClusterPredictorService
     }
 
     /**
+     * Build a Windows-safe subprocess environment preserving SystemRoot/WINDIR
+     * even when Symfony Process strips variables absent from $_SERVER under web SAPIs.
+     *
+     * @return array<string, string>
+     */
+    private function buildProcessEnv(): array
+    {
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            return [];
+        }
+
+        $systemRoot = getenv('SystemRoot') ?: getenv('WINDIR') ?: 'C:\\Windows';
+
+        $env = [
+            'SystemRoot' => $systemRoot,
+            'WINDIR' => getenv('WINDIR') ?: $systemRoot,
+            'SYSTEMDRIVE' => getenv('SYSTEMDRIVE') ?: substr($systemRoot, 0, 2),
+            'COMSPEC' => getenv('COMSPEC') ?: $systemRoot.'\\system32\\cmd.exe',
+            'TEMP' => getenv('TEMP') ?: sys_get_temp_dir(),
+            'TMP' => getenv('TMP') ?: sys_get_temp_dir(),
+            'PATH' => getenv('PATH') ?: null,
+        ];
+
+        return array_filter($env, static fn (?string $value): bool => $value !== null && $value !== '');
+    }
+
+    /**
      * Execute python/predict.py via Laravel Process facade.
      *
      * @param  array<string, mixed>  $row
@@ -154,14 +199,17 @@ class ClusterPredictorService
     private function invokePythonSingle(array $row): int
     {
         $scriptPath = rtrim((string) config('merqado.python_dir'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'predict.py';
+        $storageDir = (string) config('merqado.storage_dir');
         $payload = json_encode($row, JSON_THROW_ON_ERROR);
 
         $result = Process::timeout((int) config('merqado.python_timeout', 30))
-            ->env(['MERQADO_STORAGE_DIR' => (string) config('merqado.storage_dir')])
+            ->env($this->buildProcessEnv())
+            ->input($payload)
             ->run([
                 (string) config('merqado.python_binary', 'python'),
                 $scriptPath,
-                $payload,
+                '--storage-dir',
+                $storageDir,
             ]);
 
         if (! $result->successful()) {
@@ -185,14 +233,17 @@ class ClusterPredictorService
     private function invokePythonBatch(array $rows): array
     {
         $scriptPath = rtrim((string) config('merqado.python_dir'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'predict_batch.py';
+        $storageDir = (string) config('merqado.storage_dir');
         $payload = json_encode($rows, JSON_THROW_ON_ERROR);
 
         $result = Process::timeout((int) config('merqado.python_timeout', 30))
-            ->env(['MERQADO_STORAGE_DIR' => (string) config('merqado.storage_dir')])
+            ->env($this->buildProcessEnv())
             ->input($payload)
             ->run([
                 (string) config('merqado.python_binary', 'python'),
                 $scriptPath,
+                '--storage-dir',
+                $storageDir,
             ]);
 
         if (! $result->successful()) {
@@ -279,7 +330,7 @@ class ClusterPredictorService
     }
 
     /**
-     * Convert raw features to the Colab-aligned log1p + untransformed diversity vector.
+     * Convert raw features to the Colab-aligned log1p-transformed 5-feature vector.
      *
      * @param  array<string, int|float|string|null>  $row
      * @return array<int, float>
@@ -291,7 +342,7 @@ class ClusterPredictorService
             log1p(max(0.0, (float) $row['purchase_freq'])),
             log1p(max(0.0, (float) $row['total_spend'])),
             log1p(max(0.0, (float) $row['avg_item_price'])),
-            (float) $row['category_diversity'],
+            log1p(max(0.0, (float) $row['category_diversity'])),
         ];
     }
 
@@ -335,15 +386,20 @@ class ClusterPredictorService
      * } $row
      * @return array<string, mixed>
      */
-    private function enrichPrediction(array $row, int $clusterId, string $engine): array
+    private function enrichPrediction(array $row, int $clusterId, string $engine, ?string $pythonWarning = null): array
     {
         $summary = $this->dataService->getClusterSummary($clusterId)
             ?? $this->dataService->getClusterSummary(-1);
 
         $effectiveClusterId = (int) ($summary['cluster_id'] ?? $clusterId);
         $recommendations = $this->dataService->getRecommendationsForCluster($effectiveClusterId, 5);
+        $recommendationSource = $this->dataService->getRecommendationSourceForCluster($effectiveClusterId);
         $topCategories = $this->dataService->getTopCategoriesForCluster($effectiveClusterId, 5);
-        $topProducts = $this->dataService->getTopProductsForCluster($effectiveClusterId, 5);
+        $topProducts = array_map(function (array $prod): array {
+            $prod['display_name'] = $this->dataService->formatProductDisplayName($prod);
+
+            return $prod;
+        }, $this->dataService->getTopProductsForCluster($effectiveClusterId, 5));
 
         $comparisons = [
             [
@@ -407,9 +463,11 @@ class ClusterPredictorService
             ],
             'behavioral_comparison' => $comparisons,
             'recommendations' => $recommendations,
+            'recommendation_source' => $recommendationSource,
             'top_categories' => $topCategories,
             'top_products' => $topProducts,
             'engine' => $engine,
+            'python_warning' => $pythonWarning,
         ];
     }
 }

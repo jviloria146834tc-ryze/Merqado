@@ -46,7 +46,7 @@
             <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 border-t-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-slate-500">Analyzed Buyers</span>
-                    <span class="font-mono text-[11px] text-slate-400">{{ $metadata['training_dataset'] ?? '2019-Oct.csv' }}</span>
+                    <span class="font-mono text-[11px] text-slate-400">{{ \Illuminate\Support\Str::before((string) ($metadata['training_dataset'] ?? '2019-Oct.csv'), ' ') }}</span>
                 </div>
                 <p class="mt-2.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format($kpis['total_buyers_oct']) }}</p>
                 <p class="mt-1 text-xs text-slate-400 font-tabular">+{{ number_format($kpis['total_buyers_nov']) }} Nov</p>
@@ -171,8 +171,8 @@
                                     <tr x-show="showAllProducts || {{ $idx }} < 5" class="hover:bg-slate-50/70 transition-colors">
                                         <td class="px-5 py-3 font-mono text-slate-400 font-tabular">{{ $idx + 1 }}</td>
                                         <td class="px-4 py-3">
-                                            <span class="font-semibold text-slate-900">{{ $product['product_name'] }}</span>
-                                            <span class="block text-[11px] text-slate-400">{{ $product['brand'] }}</span>
+                                            <span class="font-semibold text-slate-900">{{ $product['display_name'] ?? $product['product_name'] }}</span>
+                                            <span class="block text-[11px] text-slate-400">{{ $product['brand_label'] ?? $product['brand'] }}</span>
                                         </td>
                                         <td class="px-4 py-3 text-slate-600">{{ $product['category_label'] }}</td>
                                         <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 font-tabular">{{ number_format($product['purchases']) }}</td>

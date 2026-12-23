@@ -25,6 +25,19 @@
             </div>
         </div>
 
+        {{-- Status Banners --}}
+        @if (session('pythonWarning'))
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-medium text-amber-900">
+                <span class="font-bold">Fallback Notice:</span> {{ session('pythonWarning') }}
+            </div>
+        @endif
+
+        @if (session('logsCleared'))
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-800">
+                {{ session('logsCleared') }}
+            </div>
+        @endif
+
         {{-- Mode Tabs --}}
         <div class="rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
             <div class="border-b border-slate-200 px-5 sm:px-6 pt-4 flex items-center gap-6">
@@ -133,7 +146,7 @@
                         @if ($leadRule !== null)
                             <div class="rounded-xl bg-white border border-indigo-200/80 px-4 py-2.5 text-xs text-slate-700">
                                 <span class="font-bold text-indigo-700">Action:</span>
-                                Recommend <span class="font-semibold text-slate-900">{{ $leadRule['consequent_label'] }}</span> with <span class="font-semibold text-slate-900">{{ $leadRule['antecedent_label'] }}</span> (<span class="font-mono font-semibold text-emerald-700">{{ number_format($leadRule['lift'], 2) }}&times;</span>)@if ($leadProduct) &mdash; e.g. <span class="font-semibold text-slate-900">{{ $leadProduct['brand'] }} {{ $leadProduct['product_name'] }}</span>@endif.
+                                Recommend <span class="font-semibold text-slate-900">{{ $leadRule['consequent_label'] }}</span> with <span class="font-semibold text-slate-900">{{ $leadRule['antecedent_label'] }}</span> (<span class="font-mono font-semibold text-emerald-700">{{ number_format($leadRule['lift'], 2) }}&times;</span>)@if ($leadProduct) &mdash; e.g. <span class="font-semibold text-slate-900">{{ $leadProduct['display_name'] ?? ($leadProduct['brand'].' '.$leadProduct['product_name']) }}</span>@endif.
                             </div>
                         @endif
 
@@ -171,9 +184,16 @@
                         {{-- Personalized ECLAT Recommendations & Top Products --}}
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                             <div class="lg:col-span-7 rounded-xl bg-white border border-slate-200 p-4">
-                                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-                                    Personalized ECLAT Category Recommendations
-                                </h4>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                        Personalized ECLAT Category Recommendations
+                                    </h4>
+                                    @if (($singlePrediction['recommendation_source'] ?? 'segment') === 'global_fallback')
+                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Global Fallback</span>
+                                    @else
+                                        <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">Segment Rules</span>
+                                    @endif
+                                </div>
                                 <div class="space-y-2">
                                     @foreach ($singlePrediction['recommendations'] as $rec)
                                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
@@ -198,7 +218,7 @@
                                 <ul class="divide-y divide-slate-100">
                                     @foreach ($singlePrediction['top_products'] as $prod)
                                         <li class="py-2 flex items-center justify-between gap-3 text-xs">
-                                            <span class="font-semibold text-slate-900 truncate">{{ $prod['brand'] }} {{ $prod['product_name'] }}</span>
+                                            <span class="font-semibold text-slate-900 truncate">{{ $prod['display_name'] ?? ($prod['brand'].' '.$prod['product_name']) }}</span>
                                             <span class="font-mono font-semibold text-slate-700 font-tabular shrink-0">${{ number_format($prod['avg_price'], 2) }}</span>
                                         </li>
                                     @endforeach
@@ -247,16 +267,56 @@
 
                 {{-- Batch Results Table --}}
                 @if (is_array($batchResults) && !empty($batchResults['rows']))
+                    @php
+                        $batchSegments = [];
+                        foreach ($batchResults['rows'] as $bRow) {
+                            $cid = (int) $bRow['predicted_cluster'];
+                            if (! array_key_exists($cid, $batchSegments)) {
+                                $batchSegments[$cid] = [
+                                    'cluster_id' => $cid,
+                                    'label' => $bRow['business_name'],
+                                    'count' => 0,
+                                    'style' => $bRow['style'],
+                                ];
+                            }
+                            $batchSegments[$cid]['count']++;
+                        }
+                        ksort($batchSegments);
+                    @endphp
                     <div class="rounded-2xl border border-[#E2E8F0] overflow-hidden">
-                        <div class="bg-slate-50/80 px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900">{{ $batchResults['filename'] }}</h3>
-                                <p class="text-xs text-slate-500 mt-0.5 font-tabular">{{ $batchResults['total_rows'] }} customers scored</p>
+                        <div class="bg-slate-50/80 px-5 py-4 border-b border-slate-200 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">{{ $batchResults['filename'] }}</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5 font-tabular">{{ $batchResults['total_rows'] }} customers scored</p>
+                                </div>
+                                <a href="{{ route('predictor.export-batch') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors shrink-0">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                                    <span>Export Results CSV</span>
+                                </a>
                             </div>
-                            <a href="{{ route('predictor.export-batch') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                                <span>Export Results CSV</span>
-                            </a>
+
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    @click="batchSegmentFilter = 'all'"
+                                    :class="batchSegmentFilter === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                                    class="rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors"
+                                >
+                                    All ({{ $batchResults['total_rows'] }})
+                                </button>
+                                @foreach ($batchSegments as $seg)
+                                    <button
+                                        type="button"
+                                        @click="batchSegmentFilter = {{ $seg['cluster_id'] }}"
+                                        :class="batchSegmentFilter === {{ $seg['cluster_id'] }} ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+                                        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors"
+                                    >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $seg['style']['dot_class'] }}"></span>
+                                        <span>{{ $seg['label'] }} ({{ $seg['count'] }})</span>
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
 
                         <div class="overflow-x-auto">
@@ -273,7 +333,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 bg-white">
                                     @foreach ($batchResults['rows'] as $row)
-                                        <tr class="hover:bg-slate-50/70">
+                                        <tr x-show="batchSegmentFilter === 'all' || batchSegmentFilter === {{ (int) $row['predicted_cluster'] }}" class="hover:bg-slate-50/70">
                                             <td class="px-5 py-3 font-mono font-semibold text-slate-900">{{ $row['customer_ref'] }}</td>
                                             <td class="px-4 py-3 text-right font-mono text-slate-700 font-tabular">{{ $row['total_views'] }} / {{ $row['purchase_freq'] }}</td>
                                             <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 font-tabular">${{ number_format($row['total_spend'], 2) }}</td>
@@ -297,7 +357,7 @@
                                             </td>
                                             <td class="px-5 py-3 text-xs text-slate-700">
                                                 @if (!empty($row['top_product']))
-                                                    <span class="font-semibold text-slate-900">{{ $row['top_product']['brand'] }} {{ $row['top_product']['product_name'] }}</span>
+                                                    <span class="font-semibold text-slate-900">{{ $row['top_product']['display_name'] ?? ($row['top_product']['brand'].' '.$row['top_product']['product_name']) }}</span>
                                                 @else
                                                     <span class="text-slate-400">&mdash;</span>
                                                 @endif
@@ -314,19 +374,30 @@
 
         {{-- Recent Prediction Logs from SQLite --}}
         <section class="rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-base font-bold text-slate-900">Recent Prediction Logs</h2>
-                @if ($recentLogs->count() > 5)
-                    <button
-                        type="button"
-                        @click="showAllLogs = !showAllLogs"
-                        class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                        <span x-text="showAllLogs ? 'Show Latest 5 ▴' : 'Show All {{ $recentLogs->count() }} ▾'"></span>
-                    </button>
-                @else
-                    <span class="font-mono text-xs text-slate-400">{{ $recentLogs->count() }}</span>
-                @endif
+                <div class="flex items-center gap-2">
+                    @if ($recentLogs->count() > 5)
+                        <button
+                            type="button"
+                            @click="showAllLogs = !showAllLogs"
+                            class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                            <span x-text="showAllLogs ? 'Show Latest 5 ▴' : 'Show All {{ $recentLogs->count() }} ▾'"></span>
+                        </button>
+                    @else
+                        <span class="font-mono text-xs text-slate-400">{{ $recentLogs->count() }}</span>
+                    @endif
+                    @if ($recentLogs->isNotEmpty())
+                        <form action="{{ route('predictor.clear-logs') }}" method="POST" onsubmit="return confirm('Clear all prediction logs?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors">
+                                Clear Logs
+                            </button>
+                        </form>
+                    @endif
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100 text-left text-xs">
@@ -391,12 +462,13 @@
             return {
                 tab: initialTab,
                 showAllLogs: false,
+                batchSegmentFilter: 'all',
                 form: {
                     customer_ref: {{ Js::from(old('customer_ref', 'CUST-1099')) }},
-                    total_views: {{ Js::from(old('total_views', 48)) }},
-                    purchase_freq: {{ Js::from(old('purchase_freq', 6)) }},
-                    total_spend: {{ Js::from(old('total_spend', 2640)) }},
-                    avg_item_price: {{ Js::from(old('avg_item_price', 440)) }},
+                    total_views: {{ Js::from(old('total_views', 14)) }},
+                    purchase_freq: {{ Js::from(old('purchase_freq', 3)) }},
+                    total_spend: {{ Js::from(old('total_spend', 850)) }},
+                    avg_item_price: {{ Js::from(old('avg_item_price', 300)) }},
                     category_diversity: {{ Js::from(old('category_diversity', 2)) }},
                 },
 

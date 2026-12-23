@@ -3,30 +3,36 @@
 MERQADO batch unseen-customer DBSCAN cluster inference bridge.
 
 Reads a JSON array of customer feature dicts from stdin (or a JSON file path
-passed via argv[1]), applies vectorized np.log1p() to the four skewed
-features while leaving category_diversity untransformed, scales with
-scaler.joblib, predicts with cluster_mapper.joblib, and prints JSON to stdout.
+passed via argv[1]), applies vectorized np.log1p() to all 5 features to match
+Colab preprocessing, scales with scaler.joblib, predicts with
+cluster_mapper.joblib, and prints JSON to stdout.
 """
 
+import argparse
 import json
 import os
 import sys
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore")
 
 import joblib
 import numpy as np
 
 
-def resolve_storage_dir() -> Path:
+def resolve_storage_dir(cli_dir: str | None) -> Path:
+    if cli_dir:
+        return Path(cli_dir)
     env_dir = os.environ.get("MERQADO_STORAGE_DIR")
     if env_dir:
         return Path(env_dir)
     return Path(__file__).resolve().parent.parent / "storage" / "app" / "merqado"
 
 
-def read_rows() -> list[dict]:
-    if len(sys.argv) > 1 and sys.argv[1].strip():
-        arg = sys.argv[1].strip()
+def read_rows(positional_arg: str | None) -> list[dict]:
+    if positional_arg and positional_arg.strip():
+        arg = positional_arg.strip()
         arg_path = Path(arg)
         if arg_path.is_file():
             return json.loads(arg_path.read_text(encoding="utf-8"))
@@ -39,12 +45,17 @@ def read_rows() -> list[dict]:
 
 def main() -> int:
     try:
-        rows = read_rows()
+        parser = argparse.ArgumentParser(description="MERQADO batch customer predictor")
+        parser.add_argument("payload", nargs="?", default=None, help="Optional JSON file path or payload string")
+        parser.add_argument("--storage-dir", dest="storage_dir", default=None, help="Path to merqado artifacts")
+        args = parser.parse_args()
+
+        rows = read_rows(args.payload)
         if not isinstance(rows, list) or len(rows) == 0:
             print(json.dumps({"predictions": []}))
             return 0
 
-        storage_dir = resolve_storage_dir()
+        storage_dir = resolve_storage_dir(args.storage_dir)
         scaler_path = storage_dir / "scaler.joblib"
         mapper_path = storage_dir / "cluster_mapper.joblib"
 
@@ -63,17 +74,16 @@ def main() -> int:
                     max(0.0, float(row["purchase_freq"])),
                     max(0.0, float(row["total_spend"])),
                     max(0.0, float(row["avg_item_price"])),
-                    float(row["category_diversity"]),
+                    max(0.0, float(row["category_diversity"])),
                 ]
                 for row in rows
             ],
             dtype=np.float64,
         )
 
-        # Apply log1p to views, frequency, spend, and avg_item_price; keep category_diversity untransformed.
-        matrix[:, 0:4] = np.log1p(matrix[:, 0:4])
-
-        scaled_matrix = scaler.transform(matrix)
+        # Match Colab preprocessing: log1p applied to all 5 behavioral features.
+        transformed = np.log1p(matrix)
+        scaled_matrix = scaler.transform(transformed)
         clusters = cluster_mapper.predict(scaled_matrix)
 
         predictions = [

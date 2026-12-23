@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+    <defs>
+        <linearGradient id="merqado-bg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0F172A"/>
+            <stop offset="50%" stop-color="#1E293B"/>
+            <stop offset="100%" stop-color="#1E1B4B"/>
+        </linearGradient>
+    </defs>
+    <rect width="36" height="36" rx="10" fill="url(#merqado-bg)"/>
+    <g transform="translate(4 4)">
+        <path d="M5 20V10.5L10.5 16L14 11.5L17.5 16L23 10.5V20" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 9.5L8 6.5H20L24 9.5" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="23" cy="10.5" r="2" fill="#10B981"/>
+    </g>
+</svg>

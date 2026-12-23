@@ -1,0 +1,612 @@
+{
+  "global_rules": [
+    {
+      "antecedent": "computers.peripherals.keyboard",
+      "consequent": "computers.peripherals.mouse",
+      "support": 0.00498,
+      "confidence": 0.5238,
+      "lift": 42.8942,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "computers.peripherals.mouse",
+      "consequent": "computers.peripherals.keyboard",
+      "support": 0.00498,
+      "confidence": 0.4074,
+      "lift": 42.8942,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "construction.tools.welding",
+      "consequent": "construction.tools.drill",
+      "support": 0.00317,
+      "confidence": 0.5385,
+      "lift": 39.6846,
+      "pair_count": 7
+    },
+    {
+      "antecedent": "construction.tools.drill",
+      "consequent": "construction.tools.welding",
+      "support": 0.00317,
+      "confidence": 0.2333,
+      "lift": 39.6846,
+      "pair_count": 7
+    },
+    {
+      "antecedent": "computers.peripherals.monitor",
+      "consequent": "computers.desktop",
+      "support": 0.00362,
+      "confidence": 0.5,
+      "lift": 21.6765,
+      "pair_count": 8
+    },
+    {
+      "antecedent": "computers.desktop",
+      "consequent": "computers.peripherals.monitor",
+      "support": 0.00362,
+      "confidence": 0.1569,
+      "lift": 21.6765,
+      "pair_count": 8
+    },
+    {
+      "antecedent": "appliances.kitchen.hood",
+      "consequent": "appliances.kitchen.hob",
+      "support": 0.00452,
+      "confidence": 0.4,
+      "lift": 20.1,
+      "pair_count": 10
+    },
+    {
+      "antecedent": "appliances.kitchen.hob",
+      "consequent": "appliances.kitchen.hood",
+      "support": 0.00452,
+      "confidence": 0.2273,
+      "lift": 20.1,
+      "pair_count": 10
+    },
+    {
+      "antecedent": "appliances.kitchen.hob",
+      "consequent": "appliances.kitchen.oven",
+      "support": 0.01176,
+      "confidence": 0.5909,
+      "lift": 17.8973,
+      "pair_count": 26
+    },
+    {
+      "antecedent": "appliances.kitchen.oven",
+      "consequent": "appliances.kitchen.hob",
+      "support": 0.01176,
+      "confidence": 0.3562,
+      "lift": 17.8973,
+      "pair_count": 26
+    },
+    {
+      "antecedent": "apparel.shoes",
+      "consequent": "apparel.shoes.keds",
+      "support": 0.00407,
+      "confidence": 0.2903,
+      "lift": 17.3487,
+      "pair_count": 9
+    },
+    {
+      "antecedent": "apparel.shoes.keds",
+      "consequent": "apparel.shoes",
+      "support": 0.00407,
+      "confidence": 0.2432,
+      "lift": 17.3487,
+      "pair_count": 9
+    },
+    {
+      "antecedent": "auto.accessories.player",
+      "consequent": "electronics.audio.subwoofer",
+      "support": 0.01312,
+      "confidence": 0.4462,
+      "lift": 14.9462,
+      "pair_count": 29
+    },
+    {
+      "antecedent": "electronics.audio.subwoofer",
+      "consequent": "auto.accessories.player",
+      "support": 0.01312,
+      "confidence": 0.4394,
+      "lift": 14.9462,
+      "pair_count": 29
+    },
+    {
+      "antecedent": "appliances.ironing_board",
+      "consequent": "appliances.iron",
+      "support": 0.00724,
+      "confidence": 0.5333,
+      "lift": 13.7116,
+      "pair_count": 16
+    },
+    {
+      "antecedent": "appliances.iron",
+      "consequent": "appliances.ironing_board",
+      "support": 0.00724,
+      "confidence": 0.186,
+      "lift": 13.7116,
+      "pair_count": 16
+    },
+    {
+      "antecedent": "appliances.kitchen.hood",
+      "consequent": "appliances.kitchen.oven",
+      "support": 0.00498,
+      "confidence": 0.44,
+      "lift": 13.3266,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "appliances.kitchen.oven",
+      "consequent": "appliances.kitchen.hood",
+      "support": 0.00498,
+      "confidence": 0.1507,
+      "lift": 13.3266,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "appliances.environment.air_conditioner",
+      "consequent": "electronics.video.tv",
+      "support": 0.00317,
+      "confidence": 0.7778,
+      "lift": 5.6383,
+      "pair_count": 7
+    },
+    {
+      "antecedent": "computers.peripherals.printer",
+      "consequent": "computers.notebook",
+      "support": 0.00633,
+      "confidence": 0.5385,
+      "lift": 5.5118,
+      "pair_count": 14
+    },
+    {
+      "antecedent": "appliances.kitchen.blender",
+      "consequent": "appliances.kitchen.meat_grinder",
+      "support": 0.00362,
+      "confidence": 0.1379,
+      "lift": 4.7651,
+      "pair_count": 8
+    },
+    {
+      "antecedent": "appliances.kitchen.meat_grinder",
+      "consequent": "appliances.kitchen.blender",
+      "support": 0.00362,
+      "confidence": 0.125,
+      "lift": 4.7651,
+      "pair_count": 8
+    },
+    {
+      "antecedent": "appliances.kitchen.kettle",
+      "consequent": "appliances.kitchen.microwave",
+      "support": 0.00498,
+      "confidence": 0.1774,
+      "lift": 4.4076,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "appliances.kitchen.microwave",
+      "consequent": "appliances.kitchen.kettle",
+      "support": 0.00498,
+      "confidence": 0.1236,
+      "lift": 4.4076,
+      "pair_count": 11
+    },
+    {
+      "antecedent": "appliances.kitchen.refrigerators",
+      "consequent": "appliances.kitchen.washer",
+      "support": 0.02488,
+      "confidence": 0.3793,
+      "lift": 3.6622,
+      "pair_count": 55
+    }
+  ],
+  "cluster_rules": {
+    "-1": [
+      {
+        "antecedent": "computers.components.cpu",
+        "consequent": "computers.components.memory",
+        "support": 0.00608,
+        "confidence": 0.8333,
+        "lift": 85.625,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "computers.components.memory",
+        "consequent": "computers.components.cpu",
+        "support": 0.00608,
+        "confidence": 0.625,
+        "lift": 85.625,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "computers.components.cooler",
+        "consequent": "computers.components.motherboard",
+        "support": 0.00365,
+        "confidence": 0.6,
+        "lift": 61.65,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.components.motherboard",
+        "consequent": "computers.components.cooler",
+        "support": 0.00365,
+        "confidence": 0.375,
+        "lift": 61.65,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.components.cpu",
+        "consequent": "computers.components.motherboard",
+        "support": 0.00365,
+        "confidence": 0.5,
+        "lift": 51.375,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.components.memory",
+        "consequent": "computers.components.motherboard",
+        "support": 0.00487,
+        "confidence": 0.5,
+        "lift": 51.375,
+        "pair_count": 4
+      },
+      {
+        "antecedent": "computers.components.motherboard",
+        "consequent": "computers.components.memory",
+        "support": 0.00487,
+        "confidence": 0.5,
+        "lift": 51.375,
+        "pair_count": 4
+      },
+      {
+        "antecedent": "computers.components.motherboard",
+        "consequent": "computers.components.cpu",
+        "support": 0.00365,
+        "confidence": 0.375,
+        "lift": 51.375,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.peripherals.keyboard",
+        "consequent": "computers.peripherals.mouse",
+        "support": 0.01095,
+        "confidence": 0.6429,
+        "lift": 29.3571,
+        "pair_count": 9
+      },
+      {
+        "antecedent": "computers.peripherals.mouse",
+        "consequent": "computers.peripherals.keyboard",
+        "support": 0.01095,
+        "confidence": 0.5,
+        "lift": 29.3571,
+        "pair_count": 9
+      },
+      {
+        "antecedent": "appliances.kitchen.hood",
+        "consequent": "appliances.kitchen.hob",
+        "support": 0.00852,
+        "confidence": 0.5833,
+        "lift": 25.2368,
+        "pair_count": 7
+      },
+      {
+        "antecedent": "appliances.kitchen.hob",
+        "consequent": "appliances.kitchen.hood",
+        "support": 0.00852,
+        "confidence": 0.3684,
+        "lift": 25.2368,
+        "pair_count": 7
+      },
+      {
+        "antecedent": "construction.tools.saw",
+        "consequent": "construction.tools.drill",
+        "support": 0.00365,
+        "confidence": 0.3,
+        "lift": 22.4182,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "construction.tools.drill",
+        "consequent": "construction.tools.saw",
+        "support": 0.00365,
+        "confidence": 0.2727,
+        "lift": 22.4182,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "accessories.bag",
+        "consequent": "computers.peripherals.mouse",
+        "support": 0.00608,
+        "confidence": 0.4545,
+        "lift": 20.7576,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "computers.peripherals.mouse",
+        "consequent": "accessories.bag",
+        "support": 0.00608,
+        "confidence": 0.2778,
+        "lift": 20.7576,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "furniture.living_room.sofa",
+        "consequent": "furniture.bedroom.bed",
+        "support": 0.00365,
+        "confidence": 0.2727,
+        "lift": 18.6818,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "furniture.bedroom.bed",
+        "consequent": "furniture.living_room.sofa",
+        "support": 0.00365,
+        "confidence": 0.25,
+        "lift": 18.6818,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "apparel.shoes",
+        "consequent": "apparel.shoes.keds",
+        "support": 0.00852,
+        "confidence": 0.4118,
+        "lift": 17.8142,
+        "pair_count": 7
+      },
+      {
+        "antecedent": "apparel.shoes.keds",
+        "consequent": "apparel.shoes",
+        "support": 0.00852,
+        "confidence": 0.3684,
+        "lift": 17.8142,
+        "pair_count": 7
+      },
+      {
+        "antecedent": "computers.peripherals.monitor",
+        "consequent": "computers.peripherals.keyboard",
+        "support": 0.00365,
+        "confidence": 0.3,
+        "lift": 17.6143,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.peripherals.keyboard",
+        "consequent": "computers.peripherals.monitor",
+        "support": 0.00365,
+        "confidence": 0.2143,
+        "lift": 17.6143,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "furniture.bedroom.bed",
+        "consequent": "kids.carriage",
+        "support": 0.00365,
+        "confidence": 0.25,
+        "lift": 17.125,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "kids.carriage",
+        "consequent": "furniture.bedroom.bed",
+        "support": 0.00365,
+        "confidence": 0.25,
+        "lift": 17.125,
+        "pair_count": 3
+      },
+      {
+        "antecedent": "computers.peripherals.monitor",
+        "consequent": "computers.desktop",
+        "support": 0.00608,
+        "confidence": 0.5,
+        "lift": 15.2222,
+        "pair_count": 5
+      }
+    ],
+    "0": [],
+    "1": [],
+    "2": [
+      {
+        "antecedent": "construction.tools.welding",
+        "consequent": "construction.tools.drill",
+        "support": 0.0036,
+        "confidence": 0.5556,
+        "lift": 40.614,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "construction.tools.drill",
+        "consequent": "construction.tools.welding",
+        "support": 0.0036,
+        "confidence": 0.2632,
+        "lift": 40.614,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "appliances.kitchen.hob",
+        "consequent": "appliances.kitchen.oven",
+        "support": 0.01224,
+        "confidence": 0.68,
+        "lift": 21.4664,
+        "pair_count": 17
+      },
+      {
+        "antecedent": "appliances.kitchen.oven",
+        "consequent": "appliances.kitchen.hob",
+        "support": 0.01224,
+        "confidence": 0.3864,
+        "lift": 21.4664,
+        "pair_count": 17
+      },
+      {
+        "antecedent": "appliances.ironing_board",
+        "consequent": "appliances.iron",
+        "support": 0.00576,
+        "confidence": 0.5714,
+        "lift": 18.039,
+        "pair_count": 8
+      },
+      {
+        "antecedent": "appliances.iron",
+        "consequent": "appliances.ironing_board",
+        "support": 0.00576,
+        "confidence": 0.1818,
+        "lift": 18.039,
+        "pair_count": 8
+      },
+      {
+        "antecedent": "auto.accessories.alarm",
+        "consequent": "auto.accessories.videoregister",
+        "support": 0.00432,
+        "confidence": 0.3333,
+        "lift": 16.5357,
+        "pair_count": 6
+      },
+      {
+        "antecedent": "auto.accessories.videoregister",
+        "consequent": "auto.accessories.alarm",
+        "support": 0.00432,
+        "confidence": 0.2143,
+        "lift": 16.5357,
+        "pair_count": 6
+      },
+      {
+        "antecedent": "auto.accessories.player",
+        "consequent": "electronics.audio.subwoofer",
+        "support": 0.01512,
+        "confidence": 0.5,
+        "lift": 15.0978,
+        "pair_count": 21
+      },
+      {
+        "antecedent": "electronics.audio.subwoofer",
+        "consequent": "auto.accessories.player",
+        "support": 0.01512,
+        "confidence": 0.4565,
+        "lift": 15.0978,
+        "pair_count": 21
+      },
+      {
+        "antecedent": "appliances.kitchen.hood",
+        "consequent": "appliances.kitchen.oven",
+        "support": 0.0036,
+        "confidence": 0.3846,
+        "lift": 12.1416,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "appliances.kitchen.oven",
+        "consequent": "appliances.kitchen.hood",
+        "support": 0.0036,
+        "confidence": 0.1136,
+        "lift": 12.1416,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "computers.peripherals.printer",
+        "consequent": "computers.notebook",
+        "support": 0.00792,
+        "confidence": 0.5,
+        "lift": 6.0391,
+        "pair_count": 11
+      },
+      {
+        "antecedent": "computers.notebook",
+        "consequent": "computers.peripherals.printer",
+        "support": 0.00792,
+        "confidence": 0.0957,
+        "lift": 6.0391,
+        "pair_count": 11
+      },
+      {
+        "antecedent": "appliances.kitchen.kettle",
+        "consequent": "appliances.kitchen.microwave",
+        "support": 0.0036,
+        "confidence": 0.1786,
+        "lift": 4.5933,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "appliances.kitchen.microwave",
+        "consequent": "appliances.kitchen.kettle",
+        "support": 0.0036,
+        "confidence": 0.0926,
+        "lift": 4.5933,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "appliances.environment.water_heater",
+        "consequent": "appliances.kitchen.washer",
+        "support": 0.00648,
+        "confidence": 0.3214,
+        "lift": 3.3823,
+        "pair_count": 9
+      },
+      {
+        "antecedent": "appliances.kitchen.refrigerators",
+        "consequent": "appliances.kitchen.washer",
+        "support": 0.01584,
+        "confidence": 0.2651,
+        "lift": 2.7892,
+        "pair_count": 22
+      },
+      {
+        "antecedent": "appliances.kitchen.washer",
+        "consequent": "appliances.kitchen.refrigerators",
+        "support": 0.01584,
+        "confidence": 0.1667,
+        "lift": 2.7892,
+        "pair_count": 22
+      },
+      {
+        "antecedent": "appliances.iron",
+        "consequent": "appliances.environment.vacuum",
+        "support": 0.00576,
+        "confidence": 0.1818,
+        "lift": 2.1402,
+        "pair_count": 8
+      },
+      {
+        "antecedent": "appliances.kitchen.meat_grinder",
+        "consequent": "appliances.environment.vacuum",
+        "support": 0.0036,
+        "confidence": 0.1471,
+        "lift": 1.7311,
+        "pair_count": 5
+      },
+      {
+        "antecedent": "appliances.kitchen.microwave",
+        "consequent": "appliances.environment.vacuum",
+        "support": 0.00504,
+        "confidence": 0.1296,
+        "lift": 1.5259,
+        "pair_count": 7
+      },
+      {
+        "antecedent": "appliances.kitchen.refrigerators",
+        "consequent": "appliances.environment.vacuum",
+        "support": 0.0072,
+        "confidence": 0.1205,
+        "lift": 1.4182,
+        "pair_count": 10
+      },
+      {
+        "antecedent": "appliances.environment.vacuum",
+        "consequent": "appliances.kitchen.refrigerators",
+        "support": 0.0072,
+        "confidence": 0.0847,
+        "lift": 1.4182,
+        "pair_count": 10
+      },
+      {
+        "antecedent": "electronics.telephone",
+        "consequent": "electronics.smartphone",
+        "support": 0.02664,
+        "confidence": 0.8222,
+        "lift": 1.3979,
+        "pair_count": 37
+      }
+    ]
+  }
+}

@@ -79,11 +79,17 @@ class PredictorController extends Controller
 
         $this->storePredictionLog('single', $prediction);
 
-        return redirect()
+        $redirect = redirect()
             ->route('predictor.index')
             ->withInput($validated)
             ->with('singlePrediction', $prediction)
             ->with('activeTab', 'single');
+
+        if (! empty($prediction['python_warning'])) {
+            $redirect->with('pythonWarning', 'Python inference failed; fell back to PHP heuristic: '.$prediction['python_warning']);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -132,10 +138,30 @@ class PredictorController extends Controller
 
         session()->put('merqado_last_batch', $batchPayload);
 
-        return redirect()
+        $redirect = redirect()
             ->route('predictor.index')
             ->with('activeTab', 'batch')
             ->with('batchSuccess', "Processed {$batchPayload['total_rows']} unseen customers from {$batchPayload['filename']}.");
+
+        $pythonWarning = $predictions[0]['python_warning'] ?? null;
+        if (! empty($pythonWarning)) {
+            $redirect->with('pythonWarning', 'Python batch inference failed; fell back to PHP heuristic: '.$pythonWarning);
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Delete all persisted prediction logs from SQLite.
+     */
+    public function clearLogs(): RedirectResponse
+    {
+        $deletedCount = PredictionLog::query()->count();
+        PredictionLog::query()->delete();
+
+        return redirect()
+            ->route('predictor.index')
+            ->with('logsCleared', "Cleared {$deletedCount} prediction log(s).");
     }
 
     /**
@@ -145,12 +171,12 @@ class PredictorController extends Controller
     {
         $rows = [
             ['customer_id', 'total_views', 'purchase_freq', 'total_spend', 'avg_item_price', 'category_diversity'],
-            ['UNSEEN-1001', '52', '6', '2750.00', '458.33', '2'],
-            ['UNSEEN-1002', '68', '8', '1490.00', '186.25', '5'],
-            ['UNSEEN-1003', '14', '1', '92.50', '92.50', '1'],
-            ['UNSEEN-1004', '126', '2', '385.00', '192.50', '4'],
-            ['UNSEEN-1005', '360', '22', '12400.00', '563.64', '8'],
-            ['UNSEEN-1006', '41', '5', '2190.00', '438.00', '2'],
+            ['UNSEEN-1001', '7', '1', '330.00', '330.00', '1'],
+            ['UNSEEN-1002', '11', '3', '1135.00', '410.00', '1'],
+            ['UNSEEN-1003', '14', '3', '850.00', '300.00', '2'],
+            ['UNSEEN-1004', '5', '1', '180.00', '180.00', '1'],
+            ['UNSEEN-1005', '18', '4', '1650.00', '412.50', '1'],
+            ['UNSEEN-1006', '24', '5', '1420.00', '284.00', '3'],
         ];
 
         return response()->streamDownload(static function () use ($rows): void {
@@ -205,9 +231,11 @@ class PredictorController extends Controller
                     static fn (array $rule): string => "{$rule['antecedent_label']} -> {$rule['consequent_label']} (Lift {$rule['lift']})",
                     $row['recommendations'] ?? []
                 ));
-                $topProduct = isset($row['top_product']['product_name'])
-                    ? "{$row['top_product']['brand']} {$row['top_product']['product_name']}"
-                    : '';
+                $topProduct = isset($row['top_product']['display_name'])
+                    ? (string) $row['top_product']['display_name']
+                    : (isset($row['top_product']['product_name'])
+                        ? "{$row['top_product']['brand']} {$row['top_product']['product_name']}"
+                        : '');
 
                 fputcsv($handle, [
                     $this->sanitizeCsvCell((string) $row['customer_ref']),

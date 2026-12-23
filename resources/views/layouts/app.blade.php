@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'MERQADO') — Business Intelligence Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,51 +118,6 @@
                     @endforeach
                 </nav>
             </div>
-
-            {{-- Persistent Side Model Evaluation Metrics Widget --}}
-            @if (isset($sidebarMetrics))
-                <div class="p-4 border-t border-slate-100 bg-slate-50/60">
-                    <div class="rounded-xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Model Reliability</span>
-                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                Validated
-                            </span>
-                        </div>
-
-                        <div>
-                            <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="text-slate-600 font-medium">Cluster Coverage</span>
-                                <span class="font-mono font-semibold text-slate-900 font-tabular">{{ number_format($sidebarMetrics['coverage_pct'], 1) }}%</span>
-                            </div>
-                            <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                                <div class="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500" style="width: {{ min(100, max(0, $sidebarMetrics['coverage_pct'])) }}%"></div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-                            <div class="rounded-lg bg-slate-50 p-2">
-                                <span class="block text-[10px] text-slate-400">Oct Sil.</span>
-                                <span class="block mt-0.5 font-mono text-sm font-semibold text-slate-900 font-tabular">{{ number_format($sidebarMetrics['oct_silhouette'], 3) }}</span>
-                            </div>
-                            <div class="rounded-lg bg-slate-50 p-2">
-                                <span class="block text-[10px] text-slate-400">Nov Val.</span>
-                                <span class="block mt-0.5 font-mono text-sm font-semibold text-slate-900 font-tabular">{{ number_format($sidebarMetrics['nov_silhouette'], 3) }}</span>
-                            </div>
-                        </div>
-
-                        <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                            <span class="font-mono text-slate-500">Oct / Nov 2019</span>
-                            @if ($sidebarMetrics['use_python'] && $sidebarMetrics['python_ready'])
-                                <span class="font-mono font-semibold text-indigo-700">Python</span>
-                            @else
-                                <span class="font-mono text-slate-500">PHP Fallback</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            @endif
         </aside>
 
         {{-- Main Content Area --}}

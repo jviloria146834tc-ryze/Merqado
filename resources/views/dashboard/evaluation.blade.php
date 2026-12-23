@@ -17,23 +17,29 @@
         </div>
 
         {{-- 4 Evaluation Metric Cards --}}
+        @php
+            $dbi = (float) ($octMetrics['davies_bouldin_index'] ?? 0);
+            $silStatus = $octSil >= 0.50 ? ['Strong', 'bg-emerald-50 text-emerald-700', 'border-t-emerald-500'] : ($octSil >= 0.25 ? ['Valid', 'bg-indigo-50 text-indigo-700', 'border-t-indigo-500'] : ['Weak', 'bg-amber-50 text-amber-700', 'border-t-amber-500']);
+            $dbiStatus = $dbi < 1.0 ? ['Compact', 'bg-emerald-50 text-emerald-700', 'border-t-emerald-500'] : ($dbi <= 1.5 ? ['Moderate', 'bg-indigo-50 text-indigo-700', 'border-t-indigo-500'] : ['Dispersed', 'bg-amber-50 text-amber-700', 'border-t-amber-500']);
+            $noiseStatus = $noisePct <= 5.0 ? ['Low Noise', 'bg-emerald-50 text-emerald-700', 'border-t-emerald-500'] : ['Controlled', 'bg-slate-100 text-slate-700', 'border-t-slate-400'];
+        @endphp
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 border-t-emerald-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 {{ $silStatus[2] }} shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-slate-500">Silhouette Score</span>
-                    <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Strong</span>
+                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $silStatus[1] }}">{{ $silStatus[0] }}</span>
                 </div>
                 <p class="mt-2.5 font-mono text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format($octSil, 3) }}</p>
-                <p class="mt-1 text-xs text-slate-400">Target &gt; 0.50</p>
+                <p class="mt-1 text-xs text-slate-400">Nov: {{ number_format($novSil, 3) }} ({{ $silDelta >= 0 ? '+' : '' }}{{ number_format($silDelta, 3) }})</p>
             </div>
 
-            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 border-t-indigo-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 {{ $dbiStatus[2] }} shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-slate-500">Davies-Bouldin Index</span>
-                    <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Compact</span>
+                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $dbiStatus[1] }}">{{ $dbiStatus[0] }}</span>
                 </div>
-                <p class="mt-2.5 font-mono text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format((float) ($octMetrics['davies_bouldin_index'] ?? 0), 3) }}</p>
-                <p class="mt-1 text-xs text-slate-400">Target &lt; 1.00 (lower is better)</p>
+                <p class="mt-2.5 font-mono text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format($dbi, 3) }}</p>
+                <p class="mt-1 text-xs text-slate-400">Lower = tighter clusters</p>
             </div>
 
             <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 border-t-amber-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
@@ -45,13 +51,13 @@
                 <p class="mt-1 text-xs text-slate-400">Higher = clearer separation</p>
             </div>
 
-            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 border-t-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+            <div class="rounded-2xl bg-white border border-[#E2E8F0] border-t-2 {{ $noiseStatus[2] }} shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-slate-500">Noise Ratio</span>
-                    <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">Controlled</span>
+                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $noiseStatus[1] }}">{{ $noiseStatus[0] }}</span>
                 </div>
-                <p class="mt-2.5 font-mono text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format(((float) ($octMetrics['noise_ratio'] ?? 0)) * 100, 1) }}%</p>
-                <p class="mt-1 text-xs text-slate-400">93.6% non-noise coverage</p>
+                <p class="mt-2.5 font-mono text-3xl font-bold tracking-tight text-slate-900 font-tabular">{{ number_format($noisePct, 2) }}%</p>
+                <p class="mt-1 text-xs text-slate-400">{{ number_format($coveragePct, 1) }}% non-noise coverage</p>
             </div>
         </section>
 
@@ -123,6 +129,12 @@
                                 <dt class="text-slate-500">Nov Buyers</dt>
                                 <dd class="font-mono font-semibold text-slate-900 font-tabular">{{ number_format((int) ($metadata['total_customers_nov'] ?? 0)) }}</dd>
                             </div>
+                            @if (!empty($preprocessing))
+                                <div class="py-2 flex items-center justify-between gap-2">
+                                    <dt class="text-slate-500">Preprocessing</dt>
+                                    <dd class="font-mono text-[11px] font-medium text-slate-700 text-right">{{ $preprocessing }}</dd>
+                                </div>
+                            @endif
                             <div class="py-2 flex items-center justify-between gap-2">
                                 <dt class="text-slate-500">Version</dt>
                                 <dd class="font-mono font-semibold text-slate-900">{{ $syncedRecord?->model_version ?? 'dbscan-eclat-v1.0' }}</dd>
@@ -168,12 +180,20 @@
                                         </td>
                                         <td class="px-4 py-3 text-right font-mono text-slate-700 font-tabular">{{ number_format($row['oct_count']) }}</td>
                                         <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 font-tabular">{{ number_format($row['oct_pct'], 1) }}%</td>
-                                        <td class="px-4 py-3 text-right font-mono text-slate-700 font-tabular">{{ number_format($row['nov_count']) }}</td>
-                                        <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 font-tabular">{{ number_format($row['nov_pct'], 1) }}%</td>
+                                        <td class="px-4 py-3 text-right font-mono text-slate-700 font-tabular">
+                                            {{ ($row['cluster_id'] < 0 && $row['nov_count'] === 0) ? '—' : number_format($row['nov_count']) }}
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 font-tabular">
+                                            {{ ($row['cluster_id'] < 0 && $row['nov_count'] === 0) ? '—' : number_format($row['nov_pct'], 1).'%' }}
+                                        </td>
                                         <td class="px-5 py-3 text-right font-mono font-tabular">
-                                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold {{ abs($row['pct_shift']) <= 1.0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
-                                                {{ $row['pct_shift'] >= 0 ? '+' : '' }}{{ number_format($row['pct_shift'], 1) }} pp
-                                            </span>
+                                            @if ($row['cluster_id'] < 0 && $row['nov_count'] === 0)
+                                                <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">Mapped to core</span>
+                                            @else
+                                                <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold {{ abs($row['pct_shift']) <= 2.0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+                                                    {{ $row['pct_shift'] >= 0 ? '+' : '' }}{{ number_format($row['pct_shift'], 1) }} pp
+                                                </span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

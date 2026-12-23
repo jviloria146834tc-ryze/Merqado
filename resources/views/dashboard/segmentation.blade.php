@@ -11,7 +11,7 @@
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center rounded-lg bg-white border border-slate-200 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700">eps {{ $metadata['eps'] }}</span>
                     <span class="inline-flex items-center rounded-lg bg-white border border-slate-200 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700">min_samples {{ $metadata['min_samples'] }}</span>
-                    <span class="inline-flex items-center rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-700">{{ $metadata['num_clusters'] }} segments &middot; 93.6% coverage</span>
+                    <span class="inline-flex items-center rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-700">{{ $metadata['num_clusters'] }} segments &middot; {{ number_format($coveragePct, 1) }}% coverage</span>
                 </div>
             </div>
             <a href="{{ route('predictor.index') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 transition-colors">
@@ -76,11 +76,13 @@
                         <canvas id="kDistanceChart"></canvas>
                     </div>
                 </div>
-                <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-end">
-                    <a href="{{ route('dashboard.evaluation') }}#eps-sensitivity" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-                        Compare eps runs (0.50 / 0.65 / 0.80) &rarr;
-                    </a>
-                </div>
+                @if ($hasParameterSensitivity)
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-end">
+                        <a href="{{ route('dashboard.evaluation') }}#eps-sensitivity" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                            Compare eps runs (0.50 / 0.65 / 0.80) &rarr;
+                        </a>
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -104,13 +106,13 @@
                         :class="profileMode === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
                         class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                     >
-                        Compare All (5)
+                        Compare All ({{ count($clusterDetails) }})
                     </button>
                 </div>
             </div>
 
             {{-- Focus View Selector Strip --}}
-            <div x-show="profileMode === 'focus'" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div x-show="profileMode === 'focus'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 @foreach ($clusterDetails as $cluster)
                     <button
                         type="button"
@@ -202,7 +204,7 @@
                                 <ul class="space-y-1.5">
                                     @foreach ($cluster['top_products'] as $prod)
                                         <li class="flex items-center justify-between text-xs gap-2">
-                                            <span class="text-slate-700 truncate">{{ $prod['brand'] }} {{ $prod['product_name'] }}</span>
+                                            <span class="text-slate-700 truncate">{{ $prod['display_name'] ?? ($prod['brand'].' '.$prod['product_name']) }}</span>
                                             <span class="font-mono text-[11px] text-slate-500 font-tabular shrink-0">${{ number_format($prod['avg_price'], 0) }}</span>
                                         </li>
                                     @endforeach
@@ -239,8 +241,8 @@
                         backgroundColor: group.style.hex,
                         borderColor: '#FFFFFF',
                         borderWidth: 1,
-                        pointRadius: group.cluster_id === -1 ? 4.5 : 4,
-                        pointHoverRadius: 6.5,
+                        pointRadius: group.cluster_id === -1 ? 3 : 2.2,
+                        pointHoverRadius: 5,
                     };
                 });
             };
@@ -288,6 +290,7 @@
                         type: 'scatter',
                         data: { datasets: buildDatasets('all') },
                         options: {
+                            animation: false,
                             responsive: true,
                             maintainAspectRatio: false,
                             plugins: {
@@ -377,6 +380,7 @@
                         },
                         plugins: [epsThresholdPlugin],
                         options: {
+                            animation: false,
                             responsive: true,
                             maintainAspectRatio: false,
                             plugins: {

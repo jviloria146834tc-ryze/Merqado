@@ -10,28 +10,27 @@
             <p class="mt-1 text-xs font-medium text-slate-500">Global &amp; Segment-Scoped Product Pairings</p>
         </div>
 
-        {{-- Segment Switcher + Slim Threshold Bar --}}
+        {{-- Segment Switcher + Dynamic Threshold Bar --}}
         <section class="rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        @click="selectScope('global')"
-                        :class="activeScope === 'global' ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
-                        class="rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors"
-                    >
-                        Global (All)
-                    </button>
-                    @foreach ($summaries as $summary)
-                        @php $cid = (string) $summary['cluster_id']; @endphp
+                    @foreach ($scopes as $scopeItem)
                         <button
                             type="button"
-                            @click="selectScope('{{ $cid }}')"
-                            :class="activeScope === '{{ $cid }}' ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+                            @click="selectScope('{{ $scopeItem['scope'] }}')"
+                            :class="activeScope === '{{ $scopeItem['scope'] }}' ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
                             class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors"
                         >
-                            <span class="h-2 w-2 rounded-full {{ $summary['style']['dot_class'] }}"></span>
-                            <span>{{ $summary['label'] }}</span>
+                            @if ($scopeItem['style'] !== null)
+                                <span class="h-2 w-2 rounded-full {{ $scopeItem['style']['dot_class'] }}"></span>
+                            @endif
+                            <span>{{ $scopeItem['label'] }}</span>
+                            <span
+                                class="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-tabular"
+                                :class="activeScope === '{{ $scopeItem['scope'] }}' ? 'bg-white/15 text-slate-200' : 'bg-slate-100 text-slate-500'"
+                            >
+                                {{ $scopeItem['rule_count'] }}
+                            </span>
                         </button>
                     @endforeach
                 </div>
@@ -42,7 +41,7 @@
                 </div>
             </div>
 
-            {{-- Slim ECLAT Rule Threshold Controls --}}
+            {{-- Dynamic ECLAT Rule Threshold Controls --}}
             <div class="pt-4 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-2.5">
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">ECLAT Rule Threshold Controls</span>
@@ -55,9 +54,9 @@
                     <div class="rounded-xl bg-slate-50/70 border border-slate-200/60 px-3.5 py-2.5">
                         <div class="flex items-center justify-between text-xs mb-1">
                             <label for="minSupportSlider" class="font-semibold text-slate-700">Min Support</label>
-                            <span class="font-mono font-bold text-indigo-700 font-tabular" x-text="`${Number(minSupportPct).toFixed(1)}%`"></span>
+                            <span class="font-mono font-bold text-indigo-700 font-tabular" x-text="`${Number(minSupportPct).toFixed(2)}%`"></span>
                         </div>
-                        <input id="minSupportSlider" type="range" min="0" max="15" step="0.5" x-model.number="minSupportPct" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
+                        <input id="minSupportSlider" type="range" min="0" :max="supportSliderMax" step="0.05" x-model.number="minSupportPct" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
                     </div>
 
                     <div class="rounded-xl bg-slate-50/70 border border-slate-200/60 px-3.5 py-2.5">
@@ -65,7 +64,7 @@
                             <label for="minConfidenceSlider" class="font-semibold text-slate-700">Min Confidence</label>
                             <span class="font-mono font-bold text-indigo-700 font-tabular" x-text="`${Number(minConfidencePct).toFixed(0)}%`"></span>
                         </div>
-                        <input id="minConfidenceSlider" type="range" min="0" max="65" step="5" x-model.number="minConfidencePct" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
+                        <input id="minConfidenceSlider" type="range" min="0" max="100" step="5" x-model.number="minConfidencePct" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
                     </div>
 
                     <div class="rounded-xl bg-slate-50/70 border border-slate-200/60 px-3.5 py-2.5">
@@ -73,14 +72,30 @@
                             <label for="minLiftSlider" class="font-semibold text-slate-700">Min Lift</label>
                             <span class="font-mono font-bold text-indigo-700 font-tabular" x-text="`${Number(minLift).toFixed(1)}x`"></span>
                         </div>
-                        <input id="minLiftSlider" type="range" min="1.0" max="4.0" step="0.1" x-model.number="minLift" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
+                        <input id="minLiftSlider" type="range" min="1" :max="liftSliderMax" step="0.5" x-model.number="minLift" @input="updateChart()" class="w-full accent-indigo-600 cursor-pointer">
                     </div>
                 </div>
             </div>
         </section>
 
+        {{-- Single-Category Segment Notice --}}
+        <div x-cloak x-show="totalScopeRulesCount === 0" class="rounded-2xl bg-amber-50/80 border border-amber-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-amber-950">
+                <span class="font-bold" x-text="`${activeScopeTitle}:`"></span>
+                Single-category segment — buyers purchased within one category, so no cross-category ECLAT pairings exist.
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" @click="selectScope('global')" class="rounded-lg bg-white border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/60">
+                    View Global Rules
+                </button>
+                <button type="button" x-show="hasScope('2')" @click="selectScope('2')" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                    View Segment 2
+                </button>
+            </div>
+        </div>
+
         {{-- Dynamic Top Rules by Lift Bar Chart --}}
-        <section class="rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6">
+        <section x-show="totalScopeRulesCount > 0" class="rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h2 class="text-base font-bold text-slate-900">Top Rules by Lift</h2>
                 <span class="text-xs font-medium text-slate-500" x-text="activeScopeTitle"></span>
@@ -151,7 +166,7 @@
                                 <td class="px-4 py-3 text-right">
                                     <span
                                         class="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold font-tabular"
-                                        :class="rule.lift >= 3.2 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'"
+                                        :class="rule.lift >= 10 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'"
                                         x-text="`${Number(rule.lift).toFixed(2)}x`"
                                     ></span>
                                 </td>
@@ -160,7 +175,8 @@
                         </template>
                         <tr x-show="filteredRules.length === 0">
                             <td colspan="5" class="px-5 py-8 text-center text-xs text-slate-500">
-                                No matching rules. <button type="button" @click="resetThresholds(); searchQuery = ''" class="font-semibold text-indigo-600 hover:underline">Reset Thresholds</button>
+                                <span x-show="totalScopeRulesCount === 0">No cross-category rules mined for this single-category segment.</span>
+                                <span x-show="totalScopeRulesCount > 0">No matching rules. <button type="button" @click="resetThresholds(); searchQuery = ''" class="font-semibold text-indigo-600 hover:underline">Reset Thresholds</button></span>
                             </td>
                         </tr>
                     </tbody>
@@ -176,13 +192,15 @@
 
         function marketBasketExplorer() {
             const rulesByScope = {{ Js::from($rulesByScope) }};
-            const summaries = {{ Js::from($summaries) }};
+            const scopes = {{ Js::from($scopes) }};
             const palette = {{ Js::from($palette) }};
             const initialScope = {{ Js::from($initialScope) }};
 
-            const scopeNames = { global: 'Global (All Buyers)' };
-            summaries.forEach(s => {
-                scopeNames[String(s.cluster_id)] = `${s.label}: ${s.business_name}`;
+            const scopeNames = {};
+            scopes.forEach(s => {
+                scopeNames[String(s.scope)] = s.scope === 'global'
+                    ? s.business_name
+                    : `${s.label}: ${s.business_name}`;
             });
 
             return {
@@ -198,12 +216,34 @@
                     this.$nextTick(() => this.updateChart());
                 },
 
+                hasScope(scope) {
+                    return Object.prototype.hasOwnProperty.call(rulesByScope, scope);
+                },
+
                 get activeScopeTitle() {
                     return scopeNames[this.activeScope] || 'Global (All Buyers)';
                 },
 
                 get totalScopeRulesCount() {
                     return (rulesByScope[this.activeScope] || []).length;
+                },
+
+                get supportSliderMax() {
+                    const rules = rulesByScope[this.activeScope] || [];
+                    if (rules.length === 0) {
+                        return 2;
+                    }
+                    const maxPct = Math.max(...rules.map(r => Number(r.support) * 100));
+                    return Math.max(1, Math.ceil(maxPct * 10) / 10);
+                },
+
+                get liftSliderMax() {
+                    const rules = rulesByScope[this.activeScope] || [];
+                    if (rules.length === 0) {
+                        return 5;
+                    }
+                    const maxLift = Math.max(...rules.map(r => Number(r.lift)));
+                    return Math.max(5, Math.ceil(maxLift));
                 },
 
                 get filteredRules() {
@@ -243,14 +283,14 @@
 
                 selectScope(scope) {
                     this.activeScope = scope;
-                    this.updateChart();
+                    this.resetThresholds();
                 },
 
                 resetThresholds() {
                     this.minSupportPct = 0;
                     this.minConfidencePct = 0;
                     this.minLift = 1.0;
-                    this.updateChart();
+                    this.$nextTick(() => this.updateChart());
                 },
 
                 updateChart() {

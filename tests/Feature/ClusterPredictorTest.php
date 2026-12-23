@@ -15,30 +15,34 @@ class ClusterPredictorTest extends TestCase
 
     public function test_single_customer_prediction_logs_to_database_and_shows_recommendations(): void
     {
+        config()->set('merqado.use_python', false);
+
         $response = $this->followingRedirects()->post(route('predictor.single'), [
-            'customer_ref' => 'TEST-TECH-001',
-            'total_views' => 48,
-            'purchase_freq' => 6,
-            'total_spend' => 2640.00,
-            'avg_item_price' => 440.00,
+            'customer_ref' => 'TEST-SEG2-001',
+            'total_views' => 14,
+            'purchase_freq' => 3,
+            'total_spend' => 850.00,
+            'avg_item_price' => 300.00,
             'category_diversity' => 2,
         ]);
 
         $response->assertStatus(200);
-        $response->assertSee('High-Value Tech Loyalists');
+        $response->assertSee('Multi-Category Explorers');
         $response->assertSee('Personalized ECLAT Category Recommendations');
-        $response->assertSee('TEST-TECH-001');
+        $response->assertSee('TEST-SEG2-001');
 
         $this->assertDatabaseHas('prediction_logs', [
             'input_mode' => 'single',
-            'customer_ref' => 'TEST-TECH-001',
-            'predicted_cluster' => 0,
-            'cluster_label' => 'High-Value Tech Loyalists',
+            'customer_ref' => 'TEST-SEG2-001',
+            'predicted_cluster' => 2,
+            'cluster_label' => 'Multi-Category Explorers',
         ]);
     }
 
     public function test_single_customer_prediction_identifies_extreme_outlier_as_noise(): void
     {
+        config()->set('merqado.use_python', false);
+
         $response = $this->followingRedirects()->post(route('predictor.single'), [
             'customer_ref' => 'TEST-NOISE-999',
             'total_views' => 420,
@@ -49,7 +53,7 @@ class ClusterPredictorTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        $response->assertSee('Outliers / Irregular Buyers');
+        $response->assertSee('Power Buyers / Outliers');
 
         $this->assertDatabaseHas('prediction_logs', [
             'customer_ref' => 'TEST-NOISE-999',
@@ -78,11 +82,13 @@ class ClusterPredictorTest extends TestCase
 
     public function test_batch_csv_upload_scores_rows_persists_logs_and_exports_csv(): void
     {
+        config()->set('merqado.use_python', false);
+
         $csvContent = implode("\n", [
             'customer_id,total_views,purchase_freq,total_spend,avg_item_price,category_diversity',
-            '=SUM(1+1),52,6,2750.00,458.33,2',
-            'UNSEEN-B2,128,2,385.00,192.50,4',
-            'UNSEEN-B3,14,1,89.00,89.00,1',
+            '=SUM(1+1),7,1,330.00,330.00,1',
+            'UNSEEN-B2,11,3,1135.00,410.00,1',
+            'UNSEEN-B3,14,3,850.00,300.00,2',
         ]);
 
         $file = UploadedFile::fake()->createWithContent('unseen_buyers.csv', $csvContent);
@@ -131,43 +137,97 @@ class ClusterPredictorTest extends TestCase
         $this->assertStringContainsString('UNSEEN-1001', $content);
     }
 
-    public function test_python_inference_bridge_is_invoked_when_enabled_and_artifacts_exist(): void
+    public function test_real_python_inference_bridge_predicts_single_and_batch(): void
     {
-        $tempDir = storage_path('framework/testing/merqado_py_'.uniqid());
-        mkdir($tempDir, 0777, true);
-        copy(storage_path('app/merqado/dbscan_results.json'), $tempDir.DIRECTORY_SEPARATOR.'dbscan_results.json');
-        copy(storage_path('app/merqado/eclat_results.json'), $tempDir.DIRECTORY_SEPARATOR.'eclat_results.json');
-        file_put_contents($tempDir.DIRECTORY_SEPARATOR.'scaler.joblib', 'dummy-scaler');
-        file_put_contents($tempDir.DIRECTORY_SEPARATOR.'cluster_mapper.joblib', 'dummy-mapper');
+        config()->set('merqado.use_python', true);
+        config()->set('merqado.storage_dir', storage_path('app/merqado'));
+
+        $envKeys = ['SystemRoot', 'SYSTEMROOT', 'windir', 'WINDIR'];
+        $backupServer = [];
+        $backupEnv = [];
+
+        foreach ($envKeys as $key) {
+            if (array_key_exists($key, $_SERVER)) {
+                $backupServer[$key] = $_SERVER[$key];
+                unset($_SERVER[$key]);
+            }
+            if (array_key_exists($key, $_ENV)) {
+                $backupEnv[$key] = $_ENV[$key];
+                unset($_ENV[$key]);
+            }
+        }
 
         try {
-            config()->set('merqado.use_python', true);
-            config()->set('merqado.storage_dir', $tempDir);
-
-            Process::fake([
-                '*' => Process::result(output: json_encode(['predicted_cluster' => 1], JSON_THROW_ON_ERROR)),
-            ]);
-
             $service = app(ClusterPredictorService::class);
-            $result = $service->predictSingle([
-                'customer_ref' => 'PY-TEST-1',
-                'total_views' => 60,
-                'purchase_freq' => 7,
-                'total_spend' => 1400,
-                'avg_item_price' => 200,
-                'category_diversity' => 5,
+
+            $singleSeg0 = $service->predictSingle([
+                'customer_ref' => 'REAL-SEG0',
+                'total_views' => 7,
+                'purchase_freq' => 1,
+                'total_spend' => 330,
+                'avg_item_price' => 330,
+                'category_diversity' => 1,
             ]);
 
-            $this->assertSame(1, $result['predicted_cluster']);
-            $this->assertSame('python', $result['engine']);
-            $this->assertSame('Frequent Multi-Category Shoppers', $result['business_name']);
+            $this->assertSame('python', $singleSeg0['engine']);
+            $this->assertNull($singleSeg0['python_warning']);
+            $this->assertSame(0, $singleSeg0['predicted_cluster']);
+            $this->assertSame('global_fallback', $singleSeg0['recommendation_source']);
 
-            Process::assertRan(static fn ($process): bool => is_array($process->command) && str_contains(implode(' ', $process->command), 'predict.py'));
+            $batch = $service->predictBatch([
+                ['customer_ref' => 'B-0', 'total_views' => 7, 'purchase_freq' => 1, 'total_spend' => 330, 'avg_item_price' => 330, 'category_diversity' => 1],
+                ['customer_ref' => 'B-1', 'total_views' => 11, 'purchase_freq' => 3, 'total_spend' => 1135, 'avg_item_price' => 410, 'category_diversity' => 1],
+                ['customer_ref' => 'B-2', 'total_views' => 14, 'purchase_freq' => 3, 'total_spend' => 850, 'avg_item_price' => 300, 'category_diversity' => 2],
+            ]);
+
+            $this->assertCount(3, $batch);
+            $this->assertSame('python', $batch[0]['engine']);
+            $this->assertNull($batch[0]['python_warning']);
+            $this->assertSame([0, 1, 2], array_column($batch, 'predicted_cluster'));
+            $this->assertSame('segment', $batch[2]['recommendation_source']);
         } finally {
-            foreach (['dbscan_results.json', 'eclat_results.json', 'scaler.joblib', 'cluster_mapper.joblib'] as $file) {
-                @unlink($tempDir.DIRECTORY_SEPARATOR.$file);
+            foreach ($backupServer as $key => $value) {
+                $_SERVER[$key] = $value;
             }
-            @rmdir($tempDir);
+            foreach ($backupEnv as $key => $value) {
+                $_ENV[$key] = $value;
+            }
         }
+    }
+
+    public function test_python_bridge_failure_falls_back_gracefully_with_warning(): void
+    {
+        config()->set('merqado.use_python', true);
+        config()->set('merqado.storage_dir', storage_path('app/merqado'));
+
+        Process::fake([
+            '*' => Process::result(output: '', errorOutput: 'sklearn version mismatch', exitCode: 1),
+        ]);
+
+        $service = app(ClusterPredictorService::class);
+        $result = $service->predictSingle([
+            'customer_ref' => 'PY-FAIL-1',
+            'total_views' => 14,
+            'purchase_freq' => 3,
+            'total_spend' => 850,
+            'avg_item_price' => 300,
+            'category_diversity' => 2,
+        ]);
+
+        $this->assertSame('php_fallback', $result['engine']);
+        $this->assertSame(2, $result['predicted_cluster']);
+        $this->assertNotNull($result['python_warning']);
+        $this->assertStringContainsString('sklearn version mismatch', $result['python_warning']);
+    }
+
+    public function test_clear_logs_endpoint_deletes_all_prediction_logs(): void
+    {
+        PredictionLog::factory()->count(4)->create();
+
+        $response = $this->followingRedirects()->delete(route('predictor.clear-logs'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Cleared 4 prediction log(s).');
+        $this->assertSame(0, PredictionLog::query()->count());
     }
 }

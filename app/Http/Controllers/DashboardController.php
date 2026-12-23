@@ -29,6 +29,8 @@ class DashboardController extends Controller
 
         $topProducts = array_map(function (array $item): array {
             $item['category_label'] = $this->dataService->formatCategoryName((string) $item['category']);
+            $item['display_name'] = $this->dataService->formatProductDisplayName($item);
+            $item['brand_label'] = ucwords((string) ($item['brand'] ?? ''));
 
             return $item;
         }, $insights['global_top_products'] ?? []);
@@ -59,16 +61,22 @@ class DashboardController extends Controller
 
                 return $cat;
             }, $this->dataService->getTopCategoriesForCluster($cid, 5));
-            $summary['top_products'] = $this->dataService->getTopProductsForCluster($cid, 5);
+            $summary['top_products'] = array_map(function (array $prod): array {
+                $prod['display_name'] = $this->dataService->formatProductDisplayName($prod);
+
+                return $prod;
+            }, $this->dataService->getTopProductsForCluster($cid, 5));
             $clusterDetails[] = $summary;
         }
 
         return view('dashboard.segmentation', [
             'metadata' => $metadata,
+            'coveragePct' => $this->dataService->getSidebarEvaluationMetrics()['coverage_pct'],
             'clusterDetails' => $clusterDetails,
             'pcaScatter' => $dbscan['pca_scatter'] ?? [],
             'kDistanceCurve' => $dbscan['k_distance_curve'] ?? ['x' => [], 'y' => []],
             'palette' => $this->dataService->getClusterPalette(),
+            'hasParameterSensitivity' => $this->dataService->getParameterSensitivity() !== [],
         ]);
     }
 
@@ -77,26 +85,20 @@ class DashboardController extends Controller
      */
     public function marketBasket(Request $request): View
     {
+        $scopes = $this->dataService->getMarketBasketScopes();
+        $scopeKeys = array_column($scopes, 'scope');
+
         $requestedSegment = (string) $request->query('segment', 'global');
-        $validScopes = ['global', '0', '1', '2', '3'];
-        $initialScope = in_array($requestedSegment, $validScopes, true) ? $requestedSegment : 'global';
+        $initialScope = in_array($requestedSegment, $scopeKeys, true) ? $requestedSegment : 'global';
 
-        $summaries = array_values(array_filter(
-            $this->dataService->getClusterSummaries(),
-            static fn (array $summary): bool => (int) $summary['cluster_id'] >= 0
-        ));
-
-        $rulesByScope = [
-            'global' => $this->dataService->getRulesForScope('global'),
-            '0' => $this->dataService->getRulesForScope('0'),
-            '1' => $this->dataService->getRulesForScope('1'),
-            '2' => $this->dataService->getRulesForScope('2'),
-            '3' => $this->dataService->getRulesForScope('3'),
-        ];
+        $rulesByScope = [];
+        foreach ($scopeKeys as $scopeKey) {
+            $rulesByScope[$scopeKey] = $this->dataService->getRulesForScope($scopeKey);
+        }
 
         return view('dashboard.market-basket', [
             'initialScope' => $initialScope,
-            'summaries' => $summaries,
+            'scopes' => $scopes,
             'rulesByScope' => $rulesByScope,
             'palette' => $this->dataService->getClusterPalette(),
         ]);
@@ -140,11 +142,16 @@ class DashboardController extends Controller
         }
 
         $syncedRecord = AnalysisMetadata::query()->latest('synced_at')->first();
+        $noisePct = $this->dataService->normalizePercentage((float) ($oct['noise_ratio'] ?? 0.0));
+        $coveragePct = round(max(0.0, 100.0 - $noisePct), 1);
 
         return view('dashboard.evaluation', [
             'metadata' => $metadata,
             'octMetrics' => $oct,
             'novMetrics' => $nov,
+            'noisePct' => $noisePct,
+            'coveragePct' => $coveragePct,
+            'preprocessing' => $metadata['preprocessing'] ?? null,
             'comparisonRows' => $comparisonRows,
             'parameterSensitivity' => $this->dataService->getParameterSensitivity(),
             'syncedRecord' => $syncedRecord,

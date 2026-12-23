@@ -14,3 +14,4 @@ Route::post('/predictor/single', [PredictorController::class, 'predictSingle'])-
 Route::post('/predictor/batch', [PredictorController::class, 'predictBatch'])->name('predictor.batch');
 Route::get('/predictor/sample-csv', [PredictorController::class, 'downloadSampleCsv'])->name('predictor.sample-csv');
 Route::get('/predictor/export-batch', [PredictorController::class, 'exportBatchCsv'])->name('predictor.export-batch');
+Route::delete('/predictor/logs', [PredictorController::class, 'clearLogs'])->name('predictor.clear-logs');
